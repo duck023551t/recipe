@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && resource.data.uid == request.auth.uid; }
+    function creatingOwn() { return signedIn() && request.resource.data.uid == request.auth.uid; }
+    // 남의 글은 좋아요 / 댓글 수만 바꿀 수 있음
+    function onlyCounters() {
+      return signedIn() && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['likes', 'likeCount', 'commentCount']);
+    }
+
+    // 개인 데이터(프로필, 즐겨찾기, 기록, 식단, 냉장고, 장보기): 본인만
+    match /users/{uid}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 공개 프로필(포인트·등급·동네): 로그인 사용자 읽기, 본인만 쓰기
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 요리 인증 피드
+    match /posts/{id} {
+      allow read: if signedIn();
+      allow create: if creatingOwn();
+      allow update: if isOwner() || onlyCounters();
+      allow delete: if isOwner();
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if creatingOwn();
+        allow delete: if isOwner();
+      }
+    }
+
+    // 재료 나눔·교환
+    match /shares/{id} {
+      allow read: if signedIn();
+      allow create: if creatingOwn();
+      allow update: if isOwner() || onlyCounters();
+      allow delete: if isOwner();
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if creatingOwn();
+        allow delete: if isOwner();
+      }
+    }
+  }
+}
