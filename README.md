@@ -1,17 +1,141 @@
-# recipe_book
+# 🏠 동네부엌
+> 냉장고 파먹고, 인증하고, 이웃과 나누는 **자취생 레시피 · 식단 관리 · 동네 커뮤니티 웹앱**
 
-A new Flutter project.
+**모바일웹프로그래밍 기말 해커톤** | 선택 주제: 식품의약품안전처_조리식품의 레시피 DB → *자취생 레시피 북 및 식단 관리 앱*
 
-## Getting Started
+🔗 **배포 링크**: https://duck023551t.github.io/recipe/
+📦 **레포지토리**: https://github.com/duck023551t/recipe
 
-This project is a starting point for a Flutter application.
+| 채점용 테스트 계정 | |
+|---|---|
+| ID (이메일) | kmoonki@hywoman.ac.kr |
+| PW | 123456 |
+| 이름 | 홍길동 |
 
-A few resources to get you started if this is your first Flutter project:
+<!-- 스크린샷: screenshots 폴더에 캡처 저장 후 아래 주석 해제 -->
+<!--
+<p align="center">
+  <img src="screenshots/login.png" width="32%"/>
+  <img src="screenshots/home.png" width="32%"/>
+  <img src="screenshots/community.png" width="32%"/>
+</p>
+-->
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 1. 프로젝트 주제 & 기획 의도
+
+### 사용 공공데이터
+| 항목 | 내용 |
+|---|---|
+| API | 식품의약품안전처_조리식품의 레시피 DB (`COOKRCP01`) |
+| 제공 | 공공데이터포털(data.go.kr) 등록 · 식품안전나라 오픈API로 연계 |
+| 호출 주소 | `http://openapi.foodsafetykorea.go.kr/api/{인증키}/COOKRCP01/json/{시작}/{끝}` |
+| 사용 필드 | 메뉴명, 요리종류, 조리방법, 열량·탄수화물·단백질·지방·나트륨, 해시태그, 대표 이미지, 재료정보, 만드는 법 1~20단계 + 단계별 이미지, 저감 조리 팁 |
+
+### 기획 의도
+자취생은 **① 냉장고에 남은 재료를 버리고 ② 배달·라면으로 끼니를 때우고 ③ 혼자라서 요리할 동기가 없다**는 문제를 겪습니다.
+동네부엌은 식약처 레시피 1,000여 개를 바탕으로
+
+- **있는 재료로** 만들 수 있는 요리를 찾아 주고 (냉장고 파먹기)
+- **영양성분 데이터로** 하루 식단과 칼로리를 관리하며
+- **요리 인증 · 포인트 · 동네 랭킹 · 재료 나눔**으로 혼자서도 꾸준히 요리할 동기를 만들어 주는 것을 목표로 했습니다.
+
+---
+
+## 2. 기능 및 구성
+
+### 2-1. 기본 기능: 회원 관리 (Firebase Authentication)
+- **이메일(ID) · 비밀번호 · 이름**으로 회원가입, 로그인, 로그아웃
+- 입력값 검증(이메일 형식, 비밀번호 6자 이상, 비밀번호 확인), Firebase 오류 코드를 한국어 안내로 변환
+- 가입 시 Firestore에 개인 프로필(`users/{uid}`)과 공개 프로필(`profiles/{uid}`) 생성
+
+### 2-2. 자율 기능 (공공데이터 연계)
+| 구분 | 기능 | 설명 |
+|---|---|---|
+| 탐색·필터링 | **레시피 검색 / 필터 / 정렬** | 메뉴명·재료·해시태그 검색, 요리종류 칩 필터, 저칼로리(400kcal↓)·초간단(3단계↓) 필터, 칼로리·단백질·간단한순 정렬 |
+| 데이터 가공 | **자취 난이도** | 조리 단계 수로 초간단 / 보통 / 도전 자동 분류 |
+| 데이터 가공 | **영양 분석 카드** | 1일 영양성분 기준치(탄 324g·단 55g·지 54g·나트륨 2,000mg) 대비 % 막대 |
+| 개인 저장 | **즐겨찾기 · 별점 · 한줄 메모 · 만들어 본 횟수** | Firestore 실시간 동기화, 마이페이지에서 조회·삭제 |
+| ✨ 독창 | **냉장고 파먹기** | 보유 재료 입력(계정에 저장) → 재료정보와 대조해 **일치 재료가 많은 순**으로 레시피 추천 |
+| ✨ 독창 | **식단 관리** | 날짜·끼니(아침/점심/저녁/간식)별 기록, 목표 칼로리 대비 진행바, 탄단지 비율, 나트륨 경고, **최근 7일 칼로리 막대그래프** |
+| ✨ 독창 | **남은 칼로리 맞춤 추천** | 오늘 목표까지 남은 칼로리에 가장 잘 맞는 레시피 추천 |
+| ✨ 독창 | **장보기 리스트 자동 생성** | 앞으로 7일 식단의 레시피 재료 − 내 냉장고 재료 = 사야 할 재료. 체크 후 "산 재료 냉장고에 넣기" |
+| ✨ 독창 | **요리 인증 + 마일리지** | 레시피 사진 + 한 줄 후기로 인증 → 하루 첫 인증 +10P, 3일 연속 +5P, 7일 연속 +10P, 새 요리 +5P. 등급 5단계, 배지 7종 |
+| ✨ 독창 | **커뮤니티 인증 피드** | 인증글 자동 공유, 좋아요·댓글, 이번 주 인기 요리 TOP 5, 우리 동네 필터 |
+| ✨ 독창 | **동네 재료 나눔·교환** | 나눔 / 교환 / 구해요 게시판, 같은 동네 글만 보기, 진행중·완료 상태, 댓글로 연락 |
+| ✨ 독창 | **동네 포인트 랭킹 & 테마 해금** | 우리 동네 / 전체 랭킹, 누적 포인트로 앱 테마 색 6종 해금 |
+| ✨ 독창 | **오늘 뭐 먹지? 룰렛** | 현재 검색·필터 조건 안에서 점점 느려지는 룰렛으로 메뉴 추첨 |
+| 재미 | **오늘의 자취 메뉴** | 날짜 기반으로 매일 바뀌는 추천 메뉴 |
+
+> 커뮤니티 화면 확인을 위해 서울 성동구 등 **샘플 사용자 11명의 인증글·나눔글·랭킹 데이터**를 넣어 두었습니다. (`lib/dev/sample_seeder.dart`, 모든 문서에 `sample: true` 표시, 배포 버전에는 생성 버튼이 보이지 않음)
+
+### 2-3. 화면 구성
+| 탭 | 화면 |
+|---|---|
+| 🔐 | 로그인 / 회원가입 |
+| 📖 레시피 | 오늘의 메뉴 · 검색 · 필터 · 룰렛 → 레시피 상세(영양, 재료, 단계별 조리법, 인증, 식단 추가, 나의 기록) |
+| 🧊 냉장고 | 냉장고 재료 관리 + 만들 수 있는 요리 |
+| 📅 식단 | 날짜별 식단 · 요약 · 맞춤 추천 · 주간 그래프 → 🛒 장보기 리스트 |
+| 👥 커뮤니티 | 인증 피드 / 나눔·교환 / 동네 랭킹 |
+| 👤 마이 | 등급·포인트·배지·테마·내 동네, 목표 칼로리, 즐겨찾기, 요리 기록 |
+
+### 2-4. 사용 기술
+| 분류 | 기술 |
+|---|---|
+| Frontend | Flutter Web (Dart 3), Material 3, 반응형 그리드 |
+| 인증 | Firebase Authentication (이메일/비밀번호) |
+| DB | Cloud Firestore (실시간 스트림, 배치 쓰기, `FieldValue.increment` / `arrayUnion`) |
+| Open API | 식품의약품안전처 조리식품 레시피 DB |
+| 배포 | GitHub Pages (`docs/` 폴더) |
+
+### 2-5. Firestore 구조
+```
+users/{uid}                    개인: name, email, goalKcal, pantry[], shoppingChecked[]
+  ├─ favorites/{recipeId}      즐겨찾기
+  ├─ notes/{recipeId}          별점, 메모, 만들어 본 횟수
+  └─ meals/{autoId}            식단 (date, slot, kcal, 탄단지, 나트륨)
+profiles/{uid}                 공개: name, region, points, streak, certCount, badges용 통계, themeIndex
+posts/{id}                     요리 인증 피드 (+ comments 하위 컬렉션)
+shares/{id}                    재료 나눔·교환 (+ comments 하위 컬렉션)
+```
+보안 규칙(`firestore.rules`): 개인 데이터는 본인만, 공개 글은 로그인 사용자 읽기 · 작성자만 수정/삭제 · 다른 사용자는 좋아요/댓글 수만 변경 가능.
+
+### 2-6. 폴더 구조
+```
+lib/
+├─ main.dart                 Firebase 초기화, 로그인 상태 분기, 테마
+├─ config.dart               API 키 · Firebase 설정
+├─ models/                   recipe(파싱·난이도·재료 추출), game(등급·배지·테마), regions
+├─ services/                 recipe_api, auth_service, db_service, community_service
+├─ screens/                  auth, home_shell, recipe_list, recipe_detail, fridge, meal,
+│                            shopping, community, my
+├─ widgets/                  공통 위젯, 카드, 인증·식단·댓글·룰렛·동네 선택 시트
+└─ dev/sample_seeder.dart    샘플 커뮤니티 데이터
+```
+
+---
+
+## 3. 트러블 슈팅
+
+| # | 문제 | 원인 | 해결 |
+|---|---|---|---|
+| 1 | API 인증키를 공공데이터포털에서 찾을 수 없음 | 이 API는 data.go.kr에 등록만 되어 있고 실제 호출은 **식품안전나라 오픈API**로 연계됨 | 식품안전나라 → 인증키 관리 → 인증키 신청현황에서 발급 키 확인 후 사용 |
+| 2 | 웹에서 API 호출 실패 가능성 (CORS · 혼합 콘텐츠) | API가 `http://`만 제공하고 CORS 헤더가 없어 https인 GitHub Pages에서 브라우저가 차단 | ① https 직접 호출 → ② CORS 프록시 3종 순차 시도 → ③ `assets`에 저장한 실제 API 응답으로 대체하는 **3단계 폴백** 구현. 결과 개수와 데이터 출처를 화면에 표시 |
+| 3 | 한 번에 1,000건 넘게 요청 불가, 프록시 응답 크기 부담 | API 최대 요청 건수 1,000건 (ERROR-336) | 500건씩 나눠 **병렬 호출** 후 합치고 일련번호로 중복 제거 |
+| 4 | 조리 단계 문장 끝에 `a`, `b` 같은 문자가 붙어 나옴 | 원본 데이터 특성 | 정규식으로 앞 번호(`1.`)와 끝의 영문자 제거 |
+| 5 | `flutter run` 시 `Duplicate mapping key` | `pubspec.yaml`에 `flutter:` / `uses-material-design` 키가 중복으로 들어감 | 하나의 `flutter:` 아래에 `assets:`를 들여쓰기 맞춰 추가 |
+| 6 | 회원가입 시 `configuration-not-found` | Firebase 콘솔에서 Authentication을 시작하지 않음 | Authentication → 시작하기 → 이메일/비밀번호 사용 설정 |
+| 7 | 커뮤니티에서 `permission-denied` | 새 컬렉션(`profiles`, `posts`, `shares`)이 이전 보안 규칙에 없음 | 컬렉션별 규칙 작성 후 게시. 남의 글은 좋아요·댓글 수만 바뀌도록 `affectedKeys().hasOnly()` 사용 |
+| 8 | 필터를 바꾸면 **메뉴 이름만 바뀌고 사진은 그대로** | 웹 이미지 CORS 우회 옵션(`WebHtmlElementStrategy.prefer`) 사용 시 Flutter가 같은 위치의 이미지 위젯을 재사용하며 URL 변경을 반영하지 못함 | `Image.network`에 `key: ValueKey(url)`를 주어 URL이 바뀌면 위젯을 새로 생성 |
+| 9 | 핫 리스타트 후 초간단 필터 결과가 0개 | 웹 핫 리스타트 시 상태가 어중간하게 남음 | 앱을 완전히 종료 후 다시 실행하여 해결 |
+| 10 | Firestore 복합 인덱스 오류 가능성 | `where` + 다른 필드 `orderBy` 조합은 복합 인덱스 필요 | 단일 필드 쿼리만 사용하고 동네 필터·정렬은 클라이언트에서 처리 |
+| 11 | GitHub Pages에서 화면이 하얗게 나옴 | 하위 경로(`/recipe/`) 배포 시 기본 base href(`/`)로 리소스를 찾음 | `flutter build web --base-href "/recipe/"`로 빌드, `docs/.nojekyll` 추가 |
+
+---
+
+## 4. 회고
+
+- **배운 점**: 공공데이터는 숫자도 문자열로 오고, 결과가 0건·1건일 때 형식이 달라지며, 실제 호출 서버가 따로 있는 등 **문서만으로는 알 수 없는 특성**이 많았습니다. 데이터를 먼저 직접 호출해 보고 모델을 방어적으로 만드는 것이 중요하다는 것을 배웠습니다. 또 Firebase 보안 규칙을 설계하면서, 커뮤니티 기능은 "누가 어떤 필드를 바꿀 수 있는가"까지 생각해야 한다는 점을 알게 되었습니다.
+- **AI 활용**: AI로 기획안과 전체 코드 초안을 빠르게 만든 뒤, 실행하면서 나온 오류(설정 파일 들여쓰기, Firebase 콘솔 설정, 보안 규칙, 웹 이미지 재사용 버그)를 로그와 화면을 근거로 하나씩 확인하고 고쳤습니다. AI가 만든 코드도 실제 환경에서 검증해야 완성된다는 것을 체감했습니다.
+- **개선하고 싶은 점**: 브라우저에서 직접 API를 부르는 구조라 공개 CORS 프록시에 의존하는 부분이 있습니다. Cloud Functions 같은 서버 프록시로 옮겨 키를 숨기고 안정성을 높이고 싶습니다. 또 인증에 실제 요리 사진 업로드와 채팅 기반 나눔 거래를 추가해 보고 싶습니다.
