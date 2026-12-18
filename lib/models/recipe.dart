@@ -89,8 +89,11 @@ class Recipe {
   int get stepCount => steps.length;
 
   /// 조리 단계 수로 계산한 자취생 난이도
+  /// (조리 단계 정보가 없는 레시피는 초간단으로 치지 않음)
+  bool get isEasy => stepCount >= 1 && stepCount <= 3;
+
   String get difficulty =>
-      stepCount <= 3 ? '초간단' : (stepCount <= 6 ? '보통' : '도전');
+      isEasy ? '초간단' : (stepCount <= 6 ? '보통' : '도전');
 
   bool get isLowCal => kcal > 0 && kcal <= 400;
 

@@ -49,7 +49,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     final list = all.where((r) {
       if (_category != '전체' && r.category != _category) return false;
       if (_lowCal && !r.isLowCal) return false;
-      if (_easy && r.stepCount > 3) return false;
+      if (_easy && !r.isEasy) return false;
       if (q.isNotEmpty &&
           !(r.name.contains(q) ||
               r.ingredients.contains(q) ||
@@ -64,7 +64,8 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
       case '칼로리 높은순':
         list.sort((a, b) => b.kcal.compareTo(a.kcal));
       case '간단한순':
-        list.sort((a, b) => a.stepCount.compareTo(b.stepCount));
+        int steps(Recipe r) => r.stepCount == 0 ? 99 : r.stepCount;
+        list.sort((a, b) => steps(a).compareTo(steps(b)));
       case '단백질 많은순':
         list.sort((a, b) => b.protein.compareTo(a.protein));
     }
@@ -292,7 +293,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                 onChanged: (v) => setState(() => _sort = v ?? '기본순'),
               ),
             ],
-          ),
+          ),          
           const SizedBox(height: 6),
           Text(
             '검색 결과 $resultCount개 · 전체 ${all.length}개 · 출처: 식품의약품안전처 (${RecipeApi.instance.sourceLabel})',

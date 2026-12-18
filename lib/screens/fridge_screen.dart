@@ -86,7 +86,8 @@ class _FridgeScreenState extends State<FridgeScreen> {
     // 일치 재료 많은 순 → 단계 적은 순(자취생 우선)
     res.sort((a, b) {
       final c = b.hit.length.compareTo(a.hit.length);
-      return c != 0 ? c : a.recipe.stepCount.compareTo(b.recipe.stepCount);
+      int steps(Recipe r) => r.stepCount == 0 ? 99 : r.stepCount;
+      return c != 0 ? c : steps(a.recipe).compareTo(steps(b.recipe));
     });
     return res.take(60).toList();
   }
